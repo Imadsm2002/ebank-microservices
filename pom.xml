@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- POM agrégateur : permet de compiler tous les micro-services avec "mvn clean install" à la racine -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>ma.ebank</groupId>
+    <artifactId>ebank-microservices</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>ebank-microservices</name>
+
+    <modules>
+        <module>discovery-service</module>
+        <module>gateway-service</module>
+        <module>customer-service</module>
+        <module>ebank-service</module>
+    </modules>
+</project>

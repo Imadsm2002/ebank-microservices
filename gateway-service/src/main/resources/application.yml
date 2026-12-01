@@ -1,0 +1,41 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      # Depuis Spring Cloud 2025.0, le préfixe est spring.cloud.gateway.server.webflux
+      server:
+        webflux:
+          # 1) Routes statiques : "lb://" = load balancing via l'annuaire Eureka
+          routes:
+            - id: customer-service-route
+              uri: lb://CUSTOMER-SERVICE
+              predicates:
+                - Path=/customers/**
+            - id: ebank-service-route
+              uri: lb://EBANK-SERVICE
+              predicates:
+                - Path=/accounts/**
+          # 2) Routes dynamiques : une route par service enregistré dans Eureka
+          #    http://localhost:8888/customer-service/customers
+          #    http://localhost:8888/ebank-service/accounts
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${DISCOVERY_SERVICE_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

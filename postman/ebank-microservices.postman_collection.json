@@ -1,0 +1,124 @@
+{
+  "info": {
+    "name": "E-Bank Micro-services",
+    "description": "Tests des services backend : en direct (8081 / 8082) et via la Gateway (8888).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8888" },
+    { "key": "customerService", "value": "http://localhost:8081" },
+    { "key": "ebankService", "value": "http://localhost:8082" },
+    { "key": "accountId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1 - Customer-Service (direct)",
+      "item": [
+        {
+          "name": "Lister les clients",
+          "request": { "method": "GET", "url": "{{customerService}}/customers" }
+        },
+        {
+          "name": "Client par id",
+          "request": { "method": "GET", "url": "{{customerService}}/customers/1" }
+        },
+        {
+          "name": "Créer un client",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Yassine\",\n  \"lastName\": \"Tazi\",\n  \"email\": \"yassine@gmail.com\"\n}"
+            },
+            "url": "{{customerService}}/customers"
+          }
+        },
+        {
+          "name": "Modifier un client",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Hassan\",\n  \"lastName\": \"El Amrani\",\n  \"email\": \"hassan.elamrani@gmail.com\"\n}"
+            },
+            "url": "{{customerService}}/customers/1"
+          }
+        },
+        {
+          "name": "Supprimer un client",
+          "request": { "method": "DELETE", "url": "{{customerService}}/customers/4" }
+        }
+      ]
+    },
+    {
+      "name": "2 - EBank-Service (direct)",
+      "item": [
+        {
+          "name": "Lister les comptes (avec client via OpenFeign)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const accounts = pm.response.json();",
+                  "if (Array.isArray(accounts) && accounts.length) {",
+                  "  pm.collectionVariables.set('accountId', accounts[0].accountId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{ebankService}}/accounts" }
+        },
+        {
+          "name": "Compte par id",
+          "request": { "method": "GET", "url": "{{ebankService}}/accounts/{{accountId}}" }
+        },
+        {
+          "name": "Comptes d'un client",
+          "request": { "method": "GET", "url": "{{ebankService}}/accounts/customer/1" }
+        },
+        {
+          "name": "Créer un compte",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"balance\": 15000,\n  \"currency\": \"MAD\",\n  \"type\": \"SAVING_ACCOUNT\",\n  \"customerId\": 2\n}"
+            },
+            "url": "{{ebankService}}/accounts"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Via la Gateway",
+      "item": [
+        {
+          "name": "Clients (route statique)",
+          "request": { "method": "GET", "url": "{{gateway}}/customers" }
+        },
+        {
+          "name": "Comptes (route statique)",
+          "request": { "method": "GET", "url": "{{gateway}}/accounts" }
+        },
+        {
+          "name": "Clients (route dynamique Eureka)",
+          "request": { "method": "GET", "url": "{{gateway}}/customer-service/customers" }
+        },
+        {
+          "name": "Comptes (route dynamique Eureka)",
+          "request": { "method": "GET", "url": "{{gateway}}/ebank-service/accounts" }
+        },
+        {
+          "name": "Routes déclarées dans la Gateway",
+          "request": { "method": "GET", "url": "{{gateway}}/actuator/gateway/routes" }
+        }
+      ]
+    }
+  ]
+}
