@@ -1,6 +1,6 @@
-# E-Bank — Architecture micro-services (Partie 1)
+# E-Bank — Architecture micro-services agentique (Parties 1 et 2)
 
-Spring Boot 3.5 · Spring Cloud 2025.0 · Java 17+
+Spring Boot 3.5 · Spring Cloud 2025.0 · Spring AI 1.1 (MCP) · Java 17+
 
 ```
                     ┌───────────────────────────┐
@@ -26,10 +26,23 @@ Spring Boot 3.5 · Spring Cloud 2025.0 · Java 17+
 | `gateway-service` | 8888 | Point d'entrée unique, routage + load balancing via Eureka |
 | `customer-service` | 8081 | CRUD des clients (`Customer` : id, firstName, lastName, email) |
 | `ebank-service` | 8082 | Comptes bancaires (`BankAccount`) ; récupère le client via OpenFeign, protégé par un circuit breaker |
+| `ebank-chatbot-service` | 8083 | **Partie 2** — agent IA (Spring AI + OpenAI) qui utilise les micro-services via MCP ; clients REST, Telegram, Discord |
+
+Partie 2 : `customer-service` et `ebank-service` sont aussi des **serveurs MCP** (Streamable HTTP) sur `/mcp`.
+
+## Démo rapide (PowerShell)
+
+```powershell
+.\start-all.ps1   # compile si besoin, lance les 4 services dans l'ordre et attend qu'ils soient prêts
+.\demo.ps1        # démonstration guidée : Eureka, CRUD, Gateway, OpenFeign, Swagger, Circuit Breaker
+.\stop-all.ps1    # arrête tout
+```
+
+Si PowerShell refuse d'exécuter les scripts : `Set-ExecutionPolicy -Scope Process Bypass`
 
 ## Démarrage
 
-**Ordre important :** discovery → customer → ebank → gateway.
+**Ordre important :** discovery → customer → ebank → chatbot → gateway. Le chatbot doit démarrer après customer et ebank : il se connecte à leurs serveurs MCP au démarrage.
 
 Avec IntelliJ : ouvrir le dossier racine (le `pom.xml` agrégateur importe les 4 modules), puis lancer chaque classe `*Application`.
 
@@ -106,3 +119,92 @@ Activé par `spring.cloud.openfeign.circuitbreaker.enabled=true`, configuré dan
 ## Postman
 
 Importer `postman/ebank-microservices.postman_collection.json`. Les variables `gateway`, `customerService`, `ebankService` sont déjà définies ; la requête « Lister les comptes » mémorise automatiquement un `accountId` pour « Compte par id ».
+
+---
+
+# Partie 2 — Agent IA, MCP, Telegram et Discord
+
+```
+ Client REST / Telegram / Discord
+              │
+              ▼
+   ebank-chatbot-service :8083  ──►  LLM (OpenAI)
+   (Spring AI ChatClient + mémoire)
+              │  client MCP (Streamable HTTP)
+      ┌───────┴────────┐
+      ▼                ▼
+ customer-service   ebank-service
+   :8081/mcp          :8082/mcp
+```
+
+## 1. Variables d'environnement (secrets)
+
+Les clés ne sont **jamais** écrites dans le code ni poussées sur GitHub. On les met dans des variables d'environnement Windows (une seule fois), puis on **rouvre PowerShell / IntelliJ** :
+
+```powershell
+[Environment]::SetEnvironmentVariable("OPENAI_API_KEY", "sk-...", "User")
+# Optionnels :
+[Environment]::SetEnvironmentVariable("TELEGRAM_BOT_TOKEN", "123456:ABC...", "User")
+[Environment]::SetEnvironmentVariable("DISCORD_BOT_TOKEN", "MTIz...", "User")
+```
+
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `OPENAI_API_KEY` | Clé OpenAI (obligatoire pour le chatbot) | — |
+| `OPENAI_MODEL` | Modèle utilisé | `gpt-4o-mini` |
+| `OPENAI_TEMPERATURE` | Mettre `1` pour les modèles GPT-5.x | `0.2` |
+| `TELEGRAM_BOT_TOKEN` | Active le bot Telegram | vide = désactivé |
+| `DISCORD_BOT_TOKEN` | Active le bot Discord | vide = désactivé |
+
+## 2. Serveurs MCP
+
+| Service | Endpoint MCP | Outils |
+|---|---|---|
+| customer-service | http://localhost:8081/mcp | `getAllCustomers`, `getCustomerById`, `searchCustomersByName`, `createCustomer` |
+| ebank-service | http://localhost:8082/mcp | `getAllAccounts`, `getAccountById`, `getAccountsByCustomerId`, `createAccount` |
+
+Les outils sont des méthodes annotées `@McpTool` (classes `CustomerMcpTools` et `AccountMcpTools`), publiées automatiquement par `spring-ai-starter-mcp-server-webmvc` avec `spring.ai.mcp.server.protocol=STREAMABLE`.
+
+## 3. Tester les micro-services via un client MCP
+
+- **Via le client MCP du chatbot (sans LLM, gratuit)** :
+  - `GET http://localhost:8083/tools` liste les outils découverts ;
+  - `POST http://localhost:8083/tools/getCustomerById` avec le body `{"id": 1}` appelle un outil.
+- **Postman** : *New → MCP*, transport **HTTP**, URL `http://localhost:8081/mcp`, *Connect*, puis choisir un outil et *Run*.
+- **MCP Inspector** (nécessite Node.js) : `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `http://localhost:8082/mcp`.
+
+## 4. Tester le chatbot avec un client REST
+
+```powershell
+# Via la Gateway (route /chat/** -> EBANK-CHATBOT-SERVICE)
+Invoke-RestMethod "http://localhost:8888/chat?query=Quels sont les clients de la banque ?"
+```
+
+```http
+POST http://localhost:8888/chat
+Content-Type: application/json
+
+{ "message": "Quels sont les comptes de Hassan et son solde total ?", "conversationId": "conv-1" }
+```
+
+Le même `conversationId` garde la mémoire : on peut ensuite demander « Et pour Imane ? ». Swagger : http://localhost:8083/swagger-ui.html
+
+## 5. Client Telegram
+
+1. Dans Telegram, ouvrir **@BotFather**, envoyer `/newbot`, choisir un nom et un username se terminant par `bot`.
+2. Copier le token fourni dans `TELEGRAM_BOT_TOKEN`, rouvrir PowerShell, relancer le chatbot.
+3. Ouvrir la conversation avec votre bot, envoyer `/start` puis une question.
+
+Le bot utilise le *long polling* : aucune URL publique n'est nécessaire.
+
+## 6. Client Discord
+
+1. https://discord.com/developers/applications → **New Application** → onglet **Bot** → **Reset Token** → copier le token dans `DISCORD_BOT_TOKEN`.
+2. Toujours dans **Bot**, activer **MESSAGE CONTENT INTENT**.
+3. **OAuth2 → URL Generator** : cocher `bot`, puis les permissions *Send Messages* et *Read Message History* ; ouvrir l'URL générée pour inviter le bot sur votre serveur.
+4. Relancer le chatbot, puis écrire au bot en message privé, le mentionner (`@MonBot quels sont les clients ?`) ou taper `!ebank quels sont les clients ?` dans un salon.
+
+## Remarques
+
+- Si `customer-service` ou `ebank-service` redémarre, relancez aussi le chatbot : sa session MCP pointait vers l'ancienne instance.
+- `gpt-4o-mini` est un modèle peu coûteux, adapté à la démo. Pour en changer : `OPENAI_MODEL`, et `OPENAI_TEMPERATURE=1` pour les modèles GPT-5.x.

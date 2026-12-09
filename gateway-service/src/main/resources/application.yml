@@ -19,6 +19,11 @@ spring:
               uri: lb://EBANK-SERVICE
               predicates:
                 - Path=/accounts/**
+            # Partie 2 : agent IA
+            - id: chatbot-service-route
+              uri: lb://EBANK-CHATBOT-SERVICE
+              predicates:
+                - Path=/chat/**
           # 2) Routes dynamiques : une route par service enregistré dans Eureka
           #    http://localhost:8888/customer-service/customers
           #    http://localhost:8888/ebank-service/accounts

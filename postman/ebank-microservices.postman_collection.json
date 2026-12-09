@@ -5,10 +5,26 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "gateway", "value": "http://localhost:8888" },
-    { "key": "customerService", "value": "http://localhost:8081" },
-    { "key": "ebankService", "value": "http://localhost:8082" },
-    { "key": "accountId", "value": "" }
+    {
+      "key": "gateway",
+      "value": "http://localhost:8888"
+    },
+    {
+      "key": "customerService",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "ebankService",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    },
+    {
+      "key": "chatbotService",
+      "value": "http://localhost:8083"
+    }
   ],
   "item": [
     {
@@ -16,17 +32,28 @@
       "item": [
         {
           "name": "Lister les clients",
-          "request": { "method": "GET", "url": "{{customerService}}/customers" }
+          "request": {
+            "method": "GET",
+            "url": "{{customerService}}/customers"
+          }
         },
         {
           "name": "Client par id",
-          "request": { "method": "GET", "url": "{{customerService}}/customers/1" }
+          "request": {
+            "method": "GET",
+            "url": "{{customerService}}/customers/1"
+          }
         },
         {
           "name": "Créer un client",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"firstName\": \"Yassine\",\n  \"lastName\": \"Tazi\",\n  \"email\": \"yassine@gmail.com\"\n}"
@@ -38,7 +65,12 @@
           "name": "Modifier un client",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"firstName\": \"Hassan\",\n  \"lastName\": \"El Amrani\",\n  \"email\": \"hassan.elamrani@gmail.com\"\n}"
@@ -48,7 +80,10 @@
         },
         {
           "name": "Supprimer un client",
-          "request": { "method": "DELETE", "url": "{{customerService}}/customers/4" }
+          "request": {
+            "method": "DELETE",
+            "url": "{{customerService}}/customers/4"
+          }
         }
       ]
     },
@@ -71,21 +106,35 @@
               }
             }
           ],
-          "request": { "method": "GET", "url": "{{ebankService}}/accounts" }
+          "request": {
+            "method": "GET",
+            "url": "{{ebankService}}/accounts"
+          }
         },
         {
           "name": "Compte par id",
-          "request": { "method": "GET", "url": "{{ebankService}}/accounts/{{accountId}}" }
+          "request": {
+            "method": "GET",
+            "url": "{{ebankService}}/accounts/{{accountId}}"
+          }
         },
         {
           "name": "Comptes d'un client",
-          "request": { "method": "GET", "url": "{{ebankService}}/accounts/customer/1" }
+          "request": {
+            "method": "GET",
+            "url": "{{ebankService}}/accounts/customer/1"
+          }
         },
         {
           "name": "Créer un compte",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"balance\": 15000,\n  \"currency\": \"MAD\",\n  \"type\": \"SAVING_ACCOUNT\",\n  \"customerId\": 2\n}"
@@ -100,23 +149,143 @@
       "item": [
         {
           "name": "Clients (route statique)",
-          "request": { "method": "GET", "url": "{{gateway}}/customers" }
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/customers"
+          }
         },
         {
           "name": "Comptes (route statique)",
-          "request": { "method": "GET", "url": "{{gateway}}/accounts" }
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/accounts"
+          }
         },
         {
           "name": "Clients (route dynamique Eureka)",
-          "request": { "method": "GET", "url": "{{gateway}}/customer-service/customers" }
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/customer-service/customers"
+          }
         },
         {
           "name": "Comptes (route dynamique Eureka)",
-          "request": { "method": "GET", "url": "{{gateway}}/ebank-service/accounts" }
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/ebank-service/accounts"
+          }
         },
         {
           "name": "Routes déclarées dans la Gateway",
-          "request": { "method": "GET", "url": "{{gateway}}/actuator/gateway/routes" }
+          "request": {
+            "method": "GET",
+            "url": "{{gateway}}/actuator/gateway/routes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Partie 2 : MCP & Agent IA",
+      "item": [
+        {
+          "name": "Outils MCP découverts (client MCP)",
+          "request": {
+            "method": "GET",
+            "url": "{{chatbotService}}/tools"
+          }
+        },
+        {
+          "name": "Appeler l'outil MCP getCustomerById",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1\n}"
+            },
+            "url": "{{chatbotService}}/tools/getCustomerById"
+          }
+        },
+        {
+          "name": "Appeler l'outil MCP getAccountsByCustomerId",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": 1\n}"
+            },
+            "url": "{{chatbotService}}/tools/getAccountsByCustomerId"
+          }
+        },
+        {
+          "name": "Agent IA - question (JSON, via Gateway)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Quels sont les comptes de Hassan et quel est son solde total ?\",\n  \"conversationId\": \"postman-1\"\n}"
+            },
+            "url": "{{gateway}}/chat"
+          }
+        },
+        {
+          "name": "Agent IA - suite de la conversation (mémoire)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Et pour Imane ?\",\n  \"conversationId\": \"postman-1\"\n}"
+            },
+            "url": "{{gateway}}/chat"
+          }
+        },
+        {
+          "name": "Agent IA - question (GET, texte)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway}}/chat?query=Quels sont les clients de la banque ?&conversationId=postman-2",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "chat"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "Quels sont les clients de la banque ?"
+                },
+                {
+                  "key": "conversationId",
+                  "value": "postman-2"
+                }
+              ]
+            }
+          }
         }
       ]
     }
