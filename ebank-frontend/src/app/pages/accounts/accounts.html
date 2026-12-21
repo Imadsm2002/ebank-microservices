@@ -1,0 +1,112 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h4 mb-0">Comptes bancaires</h2>
+  <div class="d-flex gap-2">
+    <select
+      class="form-select form-select-sm"
+      [ngModel]="customerId()"
+      (ngModelChange)="filterBy($event)"
+    >
+      <option [ngValue]="null">Tous les clients</option>
+      @for (c of customers(); track c.id) {
+        <option [ngValue]="c.id">{{ c.firstName }} {{ c.lastName }}</option>
+      }
+    </select>
+    <button class="btn btn-outline-secondary btn-sm" (click)="load()">Actualiser</button>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+}
+@if (info()) {
+  <div class="alert alert-success alert-dismissible">
+    {{ info() }}
+    <button type="button" class="btn-close" (click)="info.set(null)"></button>
+  </div>
+}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        @if (loading()) {
+          <p class="text-muted">Chargement…</p>
+        } @else {
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Type</th>
+                <th class="text-end">Solde</th>
+                <th>Créé le</th>
+                <th>ID du compte</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of accounts(); track a.accountId) {
+                <tr>
+                  <td>
+                    {{ customerName(a) }}
+                    @if (a.customer?.firstName === 'Not available') {
+                      <span class="badge text-bg-warning ms-1" title="customer-service indisponible : réponse du Circuit Breaker">fallback</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge" [class.text-bg-primary]="a.type === 'CURRENT_ACCOUNT'" [class.text-bg-success]="a.type === 'SAVING_ACCOUNT'">
+                      {{ typeLabels[a.type] }}
+                    </span>
+                  </td>
+                  <td class="text-end text-nowrap">{{ a.balance | number: '1.2-2' }} {{ a.currency }}</td>
+                  <td>{{ a.createdAt }}</td>
+                  <td class="small text-muted font-monospace">{{ a.accountId }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-muted">Aucun compte.</td></tr>
+              }
+            </tbody>
+            @if (accounts().length) {
+              <tfoot>
+                <tr class="fw-semibold">
+                  <td colspan="2">Total ({{ accounts().length }} comptes)</td>
+                  <td class="text-end text-nowrap">{{ total() | number: '1.2-2' }}</td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            }
+          </table>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="h6 mb-3">Nouveau compte</h3>
+        <form #f="ngForm" (ngSubmit)="save()">
+          <label class="form-label small">Client</label>
+          <select class="form-select mb-2" name="customerId" required [(ngModel)]="newAccount.customerId">
+            @for (c of customers(); track c.id) {
+              <option [ngValue]="c.id">{{ c.firstName }} {{ c.lastName }}</option>
+            }
+          </select>
+          <label class="form-label small">Type</label>
+          <select class="form-select mb-2" name="type" [(ngModel)]="newAccount.type">
+            <option value="CURRENT_ACCOUNT">Compte courant</option>
+            <option value="SAVING_ACCOUNT">Compte épargne</option>
+          </select>
+          <label class="form-label small">Solde initial</label>
+          <div class="input-group mb-3">
+            <input class="form-control" type="number" name="balance" min="0" required [(ngModel)]="newAccount.balance" />
+            <select class="form-select" style="max-width: 6rem" name="currency" [(ngModel)]="newAccount.currency">
+              <option>MAD</option>
+              <option>EUR</option>
+              <option>USD</option>
+            </select>
+          </div>
+          <button class="btn btn-primary w-100" type="submit" [disabled]="f.invalid">Créer le compte</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

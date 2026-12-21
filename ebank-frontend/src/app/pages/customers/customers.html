@@ -1,0 +1,75 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h4 mb-0">Clients</h2>
+  <button class="btn btn-outline-secondary btn-sm" (click)="load()">Actualiser</button>
+</div>
+
+@if (error()) {
+  <div class="alert alert-danger">{{ error() }}</div>
+}
+@if (info()) {
+  <div class="alert alert-success alert-dismissible">
+    {{ info() }}
+    <button type="button" class="btn-close" (click)="info.set(null)"></button>
+  </div>
+}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <input
+          class="form-control mb-3"
+          placeholder="Rechercher par nom, prénom ou email…"
+          [ngModel]="keyword()"
+          (ngModelChange)="keyword.set($event)"
+        />
+
+        @if (loading()) {
+          <p class="text-muted">Chargement…</p>
+        } @else {
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Prénom</th>
+                <th>Nom</th>
+                <th>Email</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of filtered(); track c.id) {
+                <tr>
+                  <td>{{ c.id }}</td>
+                  <td>{{ c.firstName }}</td>
+                  <td>{{ c.lastName }}</td>
+                  <td>{{ c.email }}</td>
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="showAccounts(c)">Comptes</button>
+                    <button class="btn btn-sm btn-outline-danger" (click)="remove(c)">Supprimer</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="text-muted">Aucun client.</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="h6 mb-3">Nouveau client</h3>
+        <form #f="ngForm" (ngSubmit)="save()">
+          <input class="form-control mb-2" name="firstName" placeholder="Prénom" required [(ngModel)]="newCustomer.firstName" />
+          <input class="form-control mb-2" name="lastName" placeholder="Nom" required [(ngModel)]="newCustomer.lastName" />
+          <input class="form-control mb-3" name="email" type="email" placeholder="Email" required email [(ngModel)]="newCustomer.email" />
+          <button class="btn btn-primary w-100" type="submit" [disabled]="f.invalid">Enregistrer</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -4,11 +4,21 @@ server:
 spring:
   application:
     name: gateway-service
+  # Partie 3 : configuration centralisée ("optional:" = démarre même sans config-service)
+  config:
+    import: optional:configserver:${CONFIG_SERVICE_URL:http://localhost:9999}
   cloud:
     gateway:
       # Depuis Spring Cloud 2025.0, le préfixe est spring.cloud.gateway.server.webflux
       server:
         webflux:
+          # Partie 3 : autoriser l'application Angular (http://localhost:4200) à appeler la gateway
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins: "http://localhost:4200"
+                allowed-methods: "*"
+                allowed-headers: "*"
           # 1) Routes statiques : "lb://" = load balancing via l'annuaire Eureka
           routes:
             - id: customer-service-route

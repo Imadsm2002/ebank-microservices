@@ -1,13 +1,15 @@
 ﻿# =====================================================================
-#  stop-all.ps1 : arrête les micro-services (ports 8888, 8083, 8082, 8081, 8761)
+#  stop-all.ps1 : arrête l'application (ports 4200, 8888, 8083, 8082, 8081, 8761, 9999)
 #  Usage : .\stop-all.ps1
 # =====================================================================
 $ports = @(
+    @{ Name = "ebank-frontend";    Port = 4200 },
     @{ Name = "gateway-service";   Port = 8888 },
     @{ Name = "ebank-chatbot-service"; Port = 8083 },
     @{ Name = "ebank-service";     Port = 8082 },
     @{ Name = "customer-service";  Port = 8081 },
-    @{ Name = "discovery-service"; Port = 8761 }
+    @{ Name = "discovery-service"; Port = 8761 },
+    @{ Name = "config-service";    Port = 9999 }
 )
 
 foreach ($p in $ports) {

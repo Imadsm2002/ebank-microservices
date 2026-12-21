@@ -1,0 +1,53 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h4 mb-0">Assistant IA</h2>
+  <div class="d-flex align-items-center gap-2">
+    <span class="small text-muted">conversation : <code>{{ conversationId }}</code></span>
+    <button class="btn btn-outline-secondary btn-sm" (click)="reset()">Nouvelle conversation</button>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body chat-scroller" #scroller>
+    @if (messages().length === 0) {
+      <div class="text-center text-muted py-4">
+        <p class="mb-3">Posez une question sur les clients et les comptes. L'agent utilise les outils MCP de customer-service et ebank-service.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          @for (s of suggestions; track s) {
+            <button class="btn btn-sm btn-outline-primary" (click)="send(s)">{{ s }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    @for (m of messages(); track $index) {
+      <div class="d-flex mb-3" [class.justify-content-end]="m.role === 'user'">
+        <div
+          class="bubble"
+          [class.bubble-user]="m.role === 'user'"
+          [class.bubble-agent]="m.role === 'agent'"
+          [class.bubble-error]="m.role === 'error'"
+        >{{ m.text }}</div>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="d-flex mb-3">
+        <div class="bubble bubble-agent text-muted">L'agent réfléchit…</div>
+      </div>
+    }
+  </div>
+
+  <div class="card-footer bg-body">
+    <form class="d-flex gap-2" (ngSubmit)="send()">
+      <input
+        class="form-control"
+        name="question"
+        placeholder="Votre question…"
+        autocomplete="off"
+        [(ngModel)]="question"
+        [disabled]="loading()"
+      />
+      <button class="btn btn-primary" type="submit" [disabled]="loading() || !question.trim()">Envoyer</button>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+.chat-scroller {
+  height: 60vh;
+  overflow-y: auto;
+}
+
+.bubble {
+  max-width: 75%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1rem;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.bubble-user {
+  background: var(--bs-primary);
+  color: #fff;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.bubble-agent {
+  background: var(--bs-tertiary-bg);
+  border-bottom-left-radius: 0.25rem;
+}
+
+.bubble-error {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}

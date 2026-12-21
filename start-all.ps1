@@ -7,6 +7,7 @@ $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 
 $services = @(
+    @{ Name = "config-service";    Port = 9999 },
     @{ Name = "discovery-service"; Port = 8761 },
     @{ Name = "customer-service";  Port = 8081 },
     @{ Name = "ebank-service";     Port = 8082 },
@@ -14,11 +15,17 @@ $services = @(
     @{ Name = "gateway-service";   Port = 8888 }
 )
 
+# Clés locales (fichier secrets.ps1, ignoré par Git) : OPENAI_API_KEY, TELEGRAM_BOT_TOKEN, DISCORD_BOT_TOKEN
+if (Test-Path "$root\secrets.ps1") {
+    . "$root\secrets.ps1"
+    if ($env:OPENAI_API_KEY -like "*COLLEZ*") { $env:OPENAI_API_KEY = "" }
+}
+
 # Le chatbot (partie 2) a besoin de la clé OpenAI dans la variable d'environnement OPENAI_API_KEY
 $hasOpenAI = -not [string]::IsNullOrWhiteSpace($env:OPENAI_API_KEY)
 if (-not $hasOpenAI) {
     Write-Host "OPENAI_API_KEY n'est pas définie : ebank-chatbot-service ne sera pas lancé." -ForegroundColor Yellow
-    Write-Host "  -> [Environment]::SetEnvironmentVariable('OPENAI_API_KEY','sk-...','User') puis rouvrir PowerShell" -ForegroundColor DarkYellow
+    Write-Host "  -> collez votre clé dans secrets.ps1 (notepad secrets.ps1), enregistrez, puis relancez .\start-all.ps1" -ForegroundColor DarkYellow
 }
 
 function Test-Port($port) {
@@ -86,8 +93,23 @@ while ((Get-Date) -lt $deadline -and -not $ok) {
 if ($ok) { Write-Host " OK" -ForegroundColor Green }
 else     { Write-Host " pas encore prêt, réessayez dans 30 s" -ForegroundColor Yellow }
 
+# 4) Partie 3 : application Angular (si les dépendances npm sont installées)
+$front = "$root\ebank-frontend"
+if (Test-Path "$front\node_modules") {
+    if (Test-Port 4200) {
+        Write-Host "  ebank-frontend tourne déjà sur le port 4200" -ForegroundColor DarkYellow
+    } else {
+        Write-Host "Lancement de ebank-frontend (Angular)..."
+        Start-Process -FilePath "cmd.exe" -ArgumentList "/k", "npm start" -WorkingDirectory $front
+    }
+} else {
+    Write-Host "ebank-frontend : lancez une fois 'cd ebank-frontend; npm install' pour l'activer." -ForegroundColor DarkYellow
+}
+
 Write-Host ""
 Write-Host "Tout est démarré :" -ForegroundColor Green
+Write-Host "  Config service    http://localhost:9999/customer-service/default"
+Write-Host "  Application web   http://localhost:4200   (environ 20 s après le lancement)"
 Write-Host "  Eureka            http://localhost:8761"
 Write-Host "  Gateway           http://localhost:8888/accounts"
 Write-Host "  Swagger clients   http://localhost:8081/swagger-ui.html"

@@ -1,4 +1,6 @@
-# E-Bank — Architecture micro-services agentique (Parties 1 et 2)
+# E-Bank — Architecture micro-services agentique (Parties 1, 2 et 3)
+
+**Réalisé par : Imad Smahi** — élève ingénieur en informatique, Université Mundiapolis (Casablanca) · GitHub : [@Imadsm2002](https://github.com/Imadsm2002)
 
 Spring Boot 3.5 · Spring Cloud 2025.0 · Spring AI 1.1 (MCP) · Java 17+
 
@@ -22,6 +24,7 @@ Spring Boot 3.5 · Spring Cloud 2025.0 · Spring AI 1.1 (MCP) · Java 17+
 
 | Service | Port | Rôle |
 |---|---|---|
+| `config-service` | 9999 | **Partie 3** — configuration centralisée (Spring Cloud Config, dossier `config-repo/`) |
 | `discovery-service` | 8761 | Annuaire Eureka : chaque service s'y enregistre sous son nom |
 | `gateway-service` | 8888 | Point d'entrée unique, routage + load balancing via Eureka |
 | `customer-service` | 8081 | CRUD des clients (`Customer` : id, firstName, lastName, email) |
@@ -42,7 +45,7 @@ Si PowerShell refuse d'exécuter les scripts : `Set-ExecutionPolicy -Scope Proce
 
 ## Démarrage
 
-**Ordre important :** discovery → customer → ebank → chatbot → gateway. Le chatbot doit démarrer après customer et ebank : il se connecte à leurs serveurs MCP au démarrage.
+**Ordre important :** config → discovery → customer → ebank → chatbot → gateway. Le chatbot doit démarrer après customer et ebank : il se connecte à leurs serveurs MCP au démarrage.
 
 Avec IntelliJ : ouvrir le dossier racine (le `pom.xml` agrégateur importe les 4 modules), puis lancer chaque classe `*Application`.
 
@@ -208,3 +211,67 @@ Le bot utilise le *long polling* : aucune URL publique n'est nécessaire.
 
 - Si `customer-service` ou `ebank-service` redémarre, relancez aussi le chatbot : sa session MCP pointait vers l'ancienne instance.
 - `gpt-4o-mini` est un modèle peu coûteux, adapté à la démo. Pour en changer : `OPENAI_MODEL`, et `OPENAI_TEMPERATURE=1` pour les modèles GPT-5.x.
+
+---
+
+# Partie 3 — Configuration centralisée et application Angular
+
+```
+ Application Angular :4200 ──► Gateway :8888 ──► customer / ebank / chatbot
+                                                       │
+            config-service :9999  ◄────────────────────┘  (au démarrage : spring.config.import)
+                   │
+              config-repo/   (application.properties + <nom-du-service>.properties)
+```
+
+## Spring Cloud Config Service (port 9999)
+
+- `config-service` est un **Config Server** (`@EnableConfigServer`) en profil `native` : il sert les fichiers du dossier `config-repo/` à la racine du projet.
+- `config-repo/application.properties` : configuration **commune** à tous les services ; `config-repo/<service>.properties` : configuration propre à un service.
+- `gateway-service`, `customer-service`, `ebank-service` et `ebank-chatbot-service` sont clients du Config Server :
+  `spring.config.import=optional:configserver:http://localhost:9999` (`optional:` = ils démarrent même si config-service est arrêté).
+- Les valeurs du Config Server sont prioritaires sur l'`application.properties` local. **Aucun secret** dans `config-repo/` (il est versionné) : la clé OpenAI reste dans `OPENAI_API_KEY`.
+
+**Tester :**
+
+| Quoi | Requête |
+|---|---|
+| Config servie à customer-service | `GET http://localhost:9999/customer-service/default` |
+| Config commune | `GET http://localhost:9999/application/default` |
+| Valeurs lues par le service | `GET http://localhost:8081/params` (et `8082/params`) |
+| Recharger à chaud après modification de `config-repo/customer-service.properties` | `POST http://localhost:8081/actuator/refresh` |
+
+`/params` est un contrôleur `@RefreshScope` : après le `refresh`, il renvoie les nouvelles valeurs sans redémarrer le service.
+
+## Application Angular (`ebank-frontend/`, port 4200)
+
+Angular 22 (composants standalone, signals) + Bootstrap 5. Toutes les requêtes passent par la Gateway, qui autorise l'origine `http://localhost:4200` (CORS).
+
+| Page | Rôle |
+|---|---|
+| Clients | liste, recherche, ajout, suppression ; bouton « Comptes » |
+| Comptes | tous les comptes ou ceux d'un client, total des soldes, création ; badge `fallback` quand le Circuit Breaker répond |
+| Assistant IA | chat avec l'agent (mémoire par conversation), questions suggérées |
+
+Prérequis : **Node.js 22.22+ ou 24.15+**.
+
+```powershell
+cd ebank-frontend
+npm install     # une seule fois
+npm start       # http://localhost:4200
+```
+
+Une fois `npm install` fait, `.\start-all.ps1` lance aussi l'application Angular.
+
+## Ordre de démarrage complet
+
+config-service → discovery-service → customer-service → ebank-service → ebank-chatbot-service → gateway-service → ebank-frontend
+
+---
+
+## Auteur
+
+**Imad Smahi** — élève ingénieur en informatique à l'Université Mundiapolis (Casablanca)
+GitHub : [@Imadsm2002](https://github.com/Imadsm2002)
+
+Projet « Architectures micro-services agentiques » — E-Bank : micro-services Spring Cloud, agent IA (Spring AI + MCP), Config Service et application Angular.

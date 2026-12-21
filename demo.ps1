@@ -1,5 +1,5 @@
 ﻿# =====================================================================
-#  demo.ps1 : démonstration complète (Partie 1 + Partie 2), étape par étape
+#  demo.ps1 : démonstration complète (Parties 1, 2 et 3), étape par étape
 #  Prérequis : les services tournent (.\start-all.ps1)
 #  Les étapes 8 à 10 (MCP + agent IA) ne s'exécutent que si ebank-chatbot-service tourne.
 #  Usage : .\demo.ps1            (pause entre chaque étape)
@@ -13,6 +13,8 @@ $CUSTOMER = "http://localhost:8081"
 $EBANK    = "http://localhost:8082"
 $EUREKA   = "http://localhost:8761"
 $CHATBOT  = "http://localhost:8083"
+$CONFIG   = "http://localhost:9999"
+$FRONTEND = "http://localhost:4200"
 
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
@@ -234,8 +236,52 @@ if ($chatbotUp) {
     Next
 }
 
-# ------------------------------------------------------ 12. Circuit Breaker
-Step 12 "Fault tolerance : Circuit Breaker Resilience4J"
+# ------------------------------------------------------ PARTIE 3 : Config Service + Angular
+Step 12 "Spring Cloud Config : configuration centralisée"
+$configUp = $true
+try {
+    $cfg = Invoke-RestMethod "$CONFIG/customer-service/default" -TimeoutSec 5
+    Write-Host "> GET $CONFIG/customer-service/default" -ForegroundColor Yellow
+    Write-Host "Sources de configuration servies à customer-service :" -ForegroundColor DarkGray
+    @($cfg.propertySources) | ForEach-Object { Write-Host "  - $($_.name)" }
+} catch {
+    $configUp = $false
+    Write-Host "config-service ne répond pas (port 9999) : étape ignorée." -ForegroundColor DarkYellow
+}
+if ($configUp) {
+    Write-Host ""
+    Write-Host "Paramètres lus par customer-service :" -ForegroundColor DarkGray
+    Call -Url "$CUSTOMER/params" | Format-List | Out-Host
+    Next
+
+    Write-Host "Modification À CHAUD : customer.params.x = 999 dans config-repo/customer-service.properties" -ForegroundColor Yellow
+    $cfgFile = "$root\config-repo\customer-service.properties"
+    $original = [System.IO.File]::ReadAllText($cfgFile)
+    [System.IO.File]::WriteAllText($cfgFile, ($original -replace "customer\.params\.x=\d+", "customer.params.x=999"))
+    Call -Method POST -Url "$CUSTOMER/actuator/refresh" | Out-Host
+    Write-Host "Après POST /actuator/refresh (sans redémarrer le service) :" -ForegroundColor DarkGray
+    Call -Url "$CUSTOMER/params" | Format-List | Out-Host
+    # remettre la valeur d'origine
+    [System.IO.File]::WriteAllText($cfgFile, $original)
+    Invoke-RestMethod -Method POST "$CUSTOMER/actuator/refresh" -TimeoutSec 15 | Out-Null
+    Write-Host "(valeur d'origine restaurée)" -ForegroundColor DarkGray
+}
+Next
+
+Step 13 "Application Angular (http://localhost:4200)"
+$frontUp = $false
+try { Invoke-WebRequest $FRONTEND -UseBasicParsing -TimeoutSec 5 | Out-Null; $frontUp = $true } catch { }
+if ($frontUp) {
+    Write-Host "Pages : Clients, Comptes (avec filtre et total), Assistant IA." -ForegroundColor DarkGray
+    $open = if ($NoPause) { "n" } else { Read-Host "Ouvrir l'application dans le navigateur ? (o/n)" }
+    if ($open -eq "o") { Start-Process $FRONTEND }
+} else {
+    Write-Host "ebank-frontend ne tourne pas. Pour le lancer : cd ebank-frontend; npm install; npm start" -ForegroundColor DarkYellow
+}
+Next
+
+# ------------------------------------------------------ 14. Circuit Breaker
+Step 14 "Fault tolerance : Circuit Breaker Resilience4J"
 Write-Host "On arrête customer-service..." -ForegroundColor Yellow
 $customerPid = Get-PortPid 8081
 if ($customerPid) { $customerPid | ForEach-Object { Stop-Process -Id $_ -Force } }
@@ -278,7 +324,7 @@ if ($recovered) {
 Write-Host ""
 Write-Host "=== Fin de la démonstration ===" -ForegroundColor Cyan
 if ($chatbotUp) {
-    Write-Host "Si le chatbot ne trouve plus customer-service après l'étape 12, relancez-le" -ForegroundColor DarkGray
+    Write-Host "Si le chatbot ne trouve plus customer-service après l'étape 14, relancez-le" -ForegroundColor DarkGray
     Write-Host "(sa session MCP pointait vers l'ancienne instance)." -ForegroundColor DarkGray
 }
 Write-Host "Pour tout arrêter : .\stop-all.ps1"

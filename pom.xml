@@ -12,6 +12,7 @@
     <name>ebank-microservices</name>
 
     <modules>
+        <module>config-service</module>
         <module>discovery-service</module>
         <module>gateway-service</module>
         <module>customer-service</module>

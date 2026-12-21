@@ -5,3 +5,8 @@ target/
 .DS_Store
 .env
 *.log
+node_modules/
+.angular/
+dist/
+# Fichier local contenant les clés (jamais envoyé sur GitHub)
+secrets.ps1
