@@ -34,6 +34,26 @@ spring:
               uri: lb://EBANK-CHATBOT-SERVICE
               predicates:
                 - Path=/chat/**
+            # Suite : demandes de crédit
+            - id: credit-service-route
+              uri: lb://CREDIT-SERVICE
+              predicates:
+                - Path=/credits/**
+            # Suite : opérations des comptes (dans ebank-service)
+            - id: operations-route
+              uri: lb://EBANK-SERVICE
+              predicates:
+                - Path=/operations/**
+            # Suite : statistiques temps réel (Kafka Streams)
+            - id: analytics-service-route
+              uri: lb://ANALYTICS-SERVICE
+              predicates:
+                - Path=/analytics/**
+            # Suite : relevés mensuels (Spring Batch)
+            - id: releves-service-route
+              uri: lb://RELEVES-SERVICE
+              predicates:
+                - Path=/releves/**
           # 2) Routes dynamiques : une route par service enregistré dans Eureka
           #    http://localhost:8888/customer-service/customers
           #    http://localhost:8888/ebank-service/accounts
