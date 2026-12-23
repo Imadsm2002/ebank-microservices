@@ -12,6 +12,9 @@ $services = @(
     @{ Name = "customer-service";  Port = 8081 },
     @{ Name = "ebank-service";     Port = 8082 },
     @{ Name = "ebank-chatbot-service"; Port = 8083; NeedsOpenAI = $true },
+    @{ Name = "credit-service";    Port = 8084 },
+    @{ Name = "analytics-service"; Port = 8085 },
+    @{ Name = "releves-service";   Port = 8086 },
     @{ Name = "gateway-service";   Port = 8888 }
 )
 
@@ -51,6 +54,13 @@ function Wait-Ready($port, $name, $timeoutSec = 120) {
 
 Write-Host ""
 Write-Host "=== Démarrage de l'architecture E-Bank ===" -ForegroundColor Cyan
+
+# Keycloak et Kafka tournent dans Docker (docker-compose.yml)
+foreach ($infra in @(@{ Name = "Keycloak"; Port = 8080 }, @{ Name = "Kafka"; Port = 9092 })) {
+    if (-not (Test-Port $infra.Port)) {
+        Write-Host "  $($infra.Name) n'est pas démarré (port $($infra.Port)) : lancez 'docker compose up -d'" -ForegroundColor Yellow
+    }
+}
 
 # 1) Compiler si les .jar n'existent pas encore
 $missing = $services | Where-Object { -not (Test-Path "$root\$($_.Name)\target\$($_.Name)-0.0.1-SNAPSHOT.jar") }
