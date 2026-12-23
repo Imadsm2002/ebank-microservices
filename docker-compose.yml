@@ -1,0 +1,23 @@
+# Infrastructure de la suite du projet : Keycloak et Kafka.
+#   docker compose up -d      démarre
+#   docker compose down       arrête
+# Les micro-services Spring Boot et Angular se lancent toujours avec start-all.ps1.
+services:
+
+  # Keycloak : http://localhost:8080  (admin / admin, uniquement pour le développement local)
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: ebank-keycloak
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  # Kafka en mode KRaft (sans ZooKeeper) : localhost:9092
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: ebank-kafka
+    ports:
+      - "127.0.0.1:9092:9092"
