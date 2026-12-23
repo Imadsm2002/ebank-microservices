@@ -20,5 +20,6 @@
         <module>ebank-chatbot-service</module>
         <module>credit-service</module>
         <module>analytics-service</module>
+        <module>releves-service</module>
     </modules>
 </project>
